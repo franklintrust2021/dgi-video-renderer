@@ -20,9 +20,16 @@ export const Fondo: React.FC<{
   zoom?: boolean;
 }> = ({ fondo, paleta, oscurecer = 0.35, desenfoque = 0, zoom = true }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, fps } = useVideoConfig();
   const progreso = frame / Math.max(1, durationInFrames);
   const escala = zoom ? 1.04 + progreso * 0.09 : 1;
+  const duracionComposicion = durationInFrames / Math.max(1, fps);
+  const duracionClip = Number(fondo.duracion || 0);
+  // Si el clip dura menos que el video, se reproduce más lento para no congelar.
+  const playbackRate =
+    duracionClip > 0
+      ? Math.min(1, Math.max(0.6, duracionClip / Math.max(1, duracionComposicion)))
+      : 1;
 
   if (fondo.tipo === "archivo" && fondo.archivo) {
     return (
@@ -30,6 +37,7 @@ export const Fondo: React.FC<{
         <OffthreadVideo
           src={staticFile(fondo.archivo)}
           muted
+          playbackRate={playbackRate}
           style={{
             width: "100%",
             height: "100%",

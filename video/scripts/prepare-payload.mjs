@@ -47,7 +47,11 @@ if (fondo.tipo === "video" && fondo.url) {
     if (marca !== "ftyp") throw new Error("el archivo descargado no es un video MP4/MOV");
 
     fs.writeFileSync(path.join(publicDir, "bg.mp4"), buffer);
-    payload.fondo = { tipo: "archivo", archivo: "bg.mp4" };
+    payload.fondo = {
+      tipo: "archivo",
+      archivo: "bg.mp4",
+      duracion: Number(fondo.duracion || 0),
+    };
     console.log(`[fondo] OK: ${(buffer.length / 1024 / 1024).toFixed(1)} MB`);
   } catch (e) {
     usarDegradado(`No se pudo descargar el fondo (${e?.message || e})`);

@@ -15,6 +15,8 @@ export interface FondoPayload {
   url?: string;
   archivo?: string;
   colores?: string[];
+  /** Duración del clip original en segundos (para ajustar playbackRate). */
+  duracion?: number;
 }
 
 export interface CopyVideo {
