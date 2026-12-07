@@ -1,0 +1,5 @@
+node_modules/
+out/
+public/bg.mp4
+public/audio/*.wav
+payload*.json

@@ -1,0 +1,27 @@
+{
+  "jobId": "demo-local",
+  "plantilla": "impacto",
+  "audio": "none",
+  "duracionSegundos": 11,
+  "fps": 30,
+  "ancho": 1080,
+  "alto": 1920,
+  "copy": {
+    "titulo": "TU TELÉFONO PUEDE GENERAR INGRESOS",
+    "beneficio": "Aprende a crear una entrada extra desde casa, a tu ritmo.",
+    "cta": "Quiero saber más",
+    "copyPublicacion": "¿Y si tu teléfono pudiera hacer algo más que entretenerte? Comenta INFO y te muestro cómo empezar. #IngresosExtra #TrabajoOnline"
+  },
+  "paleta": {
+    "id": "midnight-gold",
+    "fondo": "#0B1220",
+    "acento": "#F5C451",
+    "texto": "#FFFFFF",
+    "tarjeta": "rgba(7,11,22,0.74)",
+    "degradado": ["#0B1220", "#1E3A8A", "#0EA5E9"]
+  },
+  "fondo": {
+    "tipo": "degradado",
+    "colores": ["#0B1220", "#1E3A8A", "#0EA5E9"]
+  }
+}

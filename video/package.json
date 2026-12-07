@@ -1,0 +1,24 @@
+{
+  "name": "dgi-video-remotion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Render de videos verticales DGI (Reels / TikTok) con Remotion",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts VideoDGI out/video.mp4",
+    "preparar": "node scripts/prepare-payload.mjs",
+    "audio": "node scripts/generate-audio.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.320",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.320"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "@types/react": "^19.0.2",
+    "typescript": "^5.7.3"
+  }
+}

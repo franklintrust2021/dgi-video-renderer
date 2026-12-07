@@ -1,0 +1,119 @@
+name: Render video DGI
+
+run-name: "Video ${{ inputs.job_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Id del registro en videos_generados"
+        required: true
+        type: string
+      payload:
+        description: "Payload JSON en base64 (copy, plantilla, paleta y fondo)"
+        required: true
+        type: string
+      callback_url:
+        description: "URL del callback firmado en dgi-api"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-video-${{ inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Dependencias de Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libnss3 libgbm1 libatk-bridge2.0-0 libcups2 libdrm2 \
+            libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
+            libxrandr2 libpango-1.0-0 libcairo2 || true
+          # Ubuntu 24.04 renombró libasound2 a libasound2t64.
+          sudo apt-get install -y libasound2 || sudo apt-get install -y libasound2t64 || true
+
+      - name: Instalar Remotion
+        working-directory: video
+        run: npm ci --no-audit --no-fund
+
+      - name: Asegurar navegador de Remotion
+        working-directory: video
+        run: npx remotion browser ensure
+
+      - name: Escribir payload
+        working-directory: video
+        env:
+          PAYLOAD_B64: ${{ inputs.payload }}
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(Buffer.from(process.env.PAYLOAD_B64,'base64').toString('utf8'));fs.writeFileSync('payload.json',JSON.stringify(p));"
+
+      - name: Avisar inicio del render
+        env:
+          CALLBACK_URL: ${{ inputs.callback_url }}
+          VIDEO_CALLBACK_SECRET: ${{ secrets.VIDEO_CALLBACK_SECRET }}
+        run: |
+          curl -sS -X POST "$CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "x-video-secret: $VIDEO_CALLBACK_SECRET" \
+            -H "x-github-run-id: ${{ github.run_id }}" \
+            --data "{\"estado\":\"renderizando\",\"github_run_id\":\"${{ github.run_id }}\"}" \
+            --max-time 30 || true
+
+      - name: Descargar fondo y generar música
+        working-directory: video
+        run: |
+          node scripts/prepare-payload.mjs
+          node scripts/generate-audio.mjs
+
+      - name: Renderizar MP4 vertical
+        working-directory: video
+        run: |
+          npx remotion render src/index.ts VideoDGI out/video.mp4 \
+            --props=payload.json \
+            --codec=h264 \
+            --crf=23 \
+            --pixel-format=yuv420p \
+            --concurrency=2
+
+      - name: Subir MP4 al backend
+        if: success()
+        env:
+          CALLBACK_URL: ${{ inputs.callback_url }}
+          VIDEO_CALLBACK_SECRET: ${{ secrets.VIDEO_CALLBACK_SECRET }}
+        run: |
+          curl -sS --fail -X POST "$CALLBACK_URL" \
+            -H "Content-Type: video/mp4" \
+            -H "x-video-secret: $VIDEO_CALLBACK_SECRET" \
+            -H "x-github-run-id: ${{ github.run_id }}" \
+            --data-binary @video/out/video.mp4 \
+            --max-time 180
+
+      - name: Avisar error
+        if: failure()
+        env:
+          CALLBACK_URL: ${{ inputs.callback_url }}
+          VIDEO_CALLBACK_SECRET: ${{ secrets.VIDEO_CALLBACK_SECRET }}
+        run: |
+          curl -sS -X POST "$CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "x-video-secret: $VIDEO_CALLBACK_SECRET" \
+            -H "x-github-run-id: ${{ github.run_id }}" \
+            --data "{\"estado\":\"error\",\"github_run_id\":\"${{ github.run_id }}\",\"error\":\"El render falló. Revisa el run ${{ github.run_id }} en GitHub Actions.\"}" \
+            --max-time 30 || true
